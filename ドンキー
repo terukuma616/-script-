@@ -1,0 +1,110 @@
+local P,d,S,v,j,tgt=game.Players.LocalPlayer,nil,game:GetService("RunService"),0,50,nil
+
+local g=Instance.new("ScreenGui",P:WaitForChild("PlayerGui"))g.ResetOnSpawn=false
+
+-- サイズを 165 に最適化
+local f=Instance.new("Frame",g)f.Size,f.Draggable,f.Active,f.BackgroundColor3=UDim2.new(0,120,0,165),true,true,Color3.new(0,0,0)f.BackgroundTransparency=.2 Instance.new("UICorner",f)
+
+-- タイトルを「てるクマ」に変更（色もクマっぽく茶色系）
+local l=Instance.new("TextLabel",f)l.Size,l.BackgroundTransparency,l.Text,l.TextSize,l.Font=UDim2.new(1,0,0,30),1,"てるクマ",20,2
+l.TextColor3 = Color3.fromRGB(139, 69, 19)  -- クマの茶色
+
+S.Heartbeat:Connect(function(dt)
+
+    -- タイトル色をクマっぽくアニメーション（茶→明るい茶）
+    l.TextColor3=Color3.fromHSV(tick()%.8/.8,0.8,0.9)l.Rotation=math.sin(tick()*15)*2 
+
+    pcall(function()
+
+        local c=P.Character local h=c.Humanoid local r=c.HumanoidRootPart
+
+        if h.MoveDirection.Magnitude>0 then r.CFrame=r.CFrame+(h.MoveDirection*v*dt)end
+
+        h.UseJumpPower,h.JumpPower=true,j
+
+    end)
+
+end)
+
+local function b(t,y,w,x,c,a,p)
+
+    local btn=Instance.new("TextButton",p or f)btn.Size,btn.Position,btn.Text,btn.BackgroundColor3,btn.TextColor3=UDim2.new(0,w,0,20),UDim2.new(0,x,0,y),t,c,Color3.new(1,1,1)btn.TextSize=10 Instance.new("UICorner",btn)btn.MouseButton1Click:Connect(a)return btn
+
+end
+
+-- メイン機能
+b("保存",32,100,10,Color3.fromRGB(139, 69, 19),function()d=P.Character.HumanoidRootPart.CFrame end)  -- クマ色
+b("移動",55,100,10,Color3.fromRGB(205, 133, 63),function()if d then P.Character.HumanoidRootPart.CFrame=d end end)  -- 明るいクマ色
+
+-- 人へTP / リスト
+local sc=Instance.new("ScrollingFrame",f)sc.Size,sc.Position,sc.BackgroundColor3,sc.Visible,sc.BorderSizePixel=UDim2.new(0,110,0,120),UDim2.new(1,2,0,0),Color3.new(0,0,0),false,0 Instance.new("UICorner",sc)
+
+local tpP=b("人へTP",78,75,10,Color3.fromRGB(160, 82, 45),function()
+
+    if tgt and tgt.Character and tgt.Character:FindFirstChild("HumanoidRootPart") then
+
+        P.Character.HumanoidRootPart.CFrame=tgt.Character.HumanoidRootPart.CFrame
+
+    end
+
+end)
+
+b("+",78,22,88,Color3.new(.2,.2,.2),function()
+
+    sc.Visible=not sc.Visible
+
+    if sc.Visible then
+
+        for _,v in pairs(sc:GetChildren())do if v:IsA("TextButton")then v:Destroy()end end
+
+        local y=0 for _,pl in pairs(game.Players:GetPlayers())do if pl~=P then
+
+            local pB=b(pl.Name:sub(1,10),y,100,5,Color3.new(.1,.1,.1),function()tgt=pl tpP.Text=pl.Name:sub(1,8) end,sc)
+
+            local img=Instance.new("ImageLabel",pB)img.Size,img.Position,img.BackgroundTransparency=UDim2.new(0,16,0,16),UDim2.new(0,2,0,2),1
+
+            task.spawn(function()pcall(function()img.Image=game.Players:GetUserThumbnailAsync(pl.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size48x48)end)end)
+
+            y=y+22
+
+        end end sc.CanvasSize=UDim2.new(0,0,0,y)
+
+    end
+
+end)
+
+-- スライダー (スピード & ジャンプ)
+local function sld(y,clr,fnc)
+
+    local sk=Instance.new("TextButton",f)sk.Size,sk.Position,sk.BackgroundColor3,sk.Text=UDim2.new(0,100,0,6),UDim2.new(0,10,0,y),Color3.new(.3,.3,.3),""Instance.new("UICorner",sk)
+
+    local sd=Instance.new("Frame",sk)sd.Size,sd.Position,sd.BackgroundColor3=UDim2.new(0,12,0,12),UDim2.new(0,0,.5,-6),clr Instance.new("UICorner",sd).CornerRadius=UDim.new(1,0)
+
+    local m=false local function up(i)local x=math.clamp((i.Position.X-sk.AbsolutePosition.X)/sk.AbsoluteSize.X,0,1)sd.Position=UDim2.new(x,-6,.5,-6)fnc(x)end
+
+    sk.InputBegan:Connect(function(i)if i.UserInputType.Name:find("1")or i.UserInputType.Name:find("Touch")then m=true up(i)end end)
+
+    game:GetService("UserInputService").InputChanged:Connect(function(i)if m then up(i)end end)
+
+    game:GetService("UserInputService").InputEnded:Connect(function()m=false end)
+
+end
+
+sld(108,Color3.new(0,1,0),function(x)v=x*150 end) -- スピード
+
+sld(125,Color3.new(0,.5,1),function(x)j=50+(x*250) end) -- ジャンプ
+
+-- 退出ボタン（最下部に配置）
+b("退出",140,100,10,Color3.fromRGB(139, 69, 19),function()
+
+    pcall(function()
+
+        game:GetService("NetworkClient"):SetOutgoingKBPSLimit(0)
+
+        task.wait(0.1)
+
+        P:Destroy()
+
+    end)
+
+end)
